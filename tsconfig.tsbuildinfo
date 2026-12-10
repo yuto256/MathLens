@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/main.tsx","./src/vite-env.d.ts","./src/components/cameraview.tsx","./src/components/icons.tsx","./src/components/resultview.tsx","./src/components/setup.tsx","./src/components/shutter.tsx","./src/lib/capture.ts","./src/lib/gemini.ts","./src/lib/settings.ts"],"version":"5.9.3"}
