@@ -247,8 +247,9 @@ button {
   position: relative;
   border-top: 1px solid var(--hairline);
   background: var(--paper-raised);
-  padding: 20px calc(56px + env(safe-area-inset-right)) 20px
-    max(20px, env(safe-area-inset-left));
+  padding: 20px calc(56px + env(safe-area-inset-right))
+    calc(20px + 76px + env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+  min-height: calc(76px + 40px + env(safe-area-inset-bottom));
 }
 
 .result-code code {

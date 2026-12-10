@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { DistortionWave } from 'distortion-waves'
 import { Setup } from './components/Setup'
 import { CameraView } from './components/CameraView'
@@ -16,16 +16,6 @@ export default function App() {
   const [error, setError] = useState<string | null>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
   const shutterRef = useRef<HTMLButtonElement>(null)
-
-  // TODO(remove): temporary demo hook
-  useEffect(() => {
-    const demo = new URLSearchParams(location.search).get('demo')
-    if (demo !== null) {
-      setCameraActive(false)
-      setRevealed(true)
-      setLatex(demo || 'f(x) = \\int_{-\\infty}^{\\infty} e^{-x^2} \\, dx = \\sqrt{\\pi}')
-    }
-  }, [])
 
   if (!apiKey) {
     return (
