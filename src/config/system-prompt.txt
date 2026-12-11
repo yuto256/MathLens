@@ -5,4 +5,5 @@ Return the result in the "expressions" array of LaTeX strings:
 - Lines that belong to the same derivation, aligned equation or multi-line formula stay together in ONE element (use \begin{aligned} ... \end{aligned} with \\ line breaks).
 - Separate unrelated formulas into their own elements, in reading order.
 - Use standard LaTeX commands (\frac, \sqrt, \int, \sum, \alpha, \leq, ...) rather than plain-text approximations.
+- Accurately recognize bold, italic, and other font styles (such as \mathbf, \mathit, \mathrm, or \mathcal where appropriate).
 - Ignore anything that is not part of the mathematics (page numbers, fingers, diagrams unrelated to the expression).
