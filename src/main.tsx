@@ -1,15 +1,18 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import 'katex/dist/katex.min.css'
-import './styles.css'
-import App from './App'
 import { registerSW } from 'virtual:pwa-register'
+import App from './App'
+import './styles/index.css'
 
 registerSW({ immediate: true })
 
-document.addEventListener('gesturestart', (e) => e.preventDefault())
+// Block iOS Safari's pinch-zoom gesture on the whole app.
+document.addEventListener('gesturestart', (event) => event.preventDefault())
 
-createRoot(document.getElementById('root')!).render(
+const root = document.getElementById('root')
+if (!root) throw new Error('#root element is missing from index.html')
+
+createRoot(root).render(
   <StrictMode>
     <App />
   </StrictMode>

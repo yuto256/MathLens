@@ -1,0 +1,50 @@
+/* Design tokens — every colour, radius, and motion value used by the UI. */
+
+:root {
+  /* Surfaces */
+  --paper: #f4efe5;
+  --surface: #fbf8f1;
+  --surface-sunken: #eee7d9;
+  --ink: #1f1a12;
+  --ink-soft: #6d6456;
+  --ink-faint: #a39a89;
+  --line: rgba(31, 26, 18, 0.12);
+  --line-strong: rgba(31, 26, 18, 0.22);
+  --accent: #8a5a22;
+  --accent-soft: rgba(138, 90, 34, 0.1);
+  --danger: #a43b2c;
+  --danger-soft: rgba(164, 59, 44, 0.08);
+  --night: #12100c;
+  --on-night: #f4efe5;
+  --on-night-soft: rgba(244, 239, 229, 0.6);
+
+  /* Type */
+  --font-display: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia,
+    'Hiragino Mincho ProN', 'Yu Mincho', serif;
+  --font-ui: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Hiragino Kaku Gothic ProN',
+    'Noto Sans JP', 'Yu Gothic', 'Segoe UI', sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Shape & rhythm */
+  --radius-lg: 22px;
+  --radius-md: 16px;
+  --radius-sm: 12px;
+  --gap: 10px;
+  --gap-lg: 14px;
+  --pad-x: 14px;
+  --pad-y: 12px;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --duration-swap: 560ms;
+  --duration-quick: 180ms;
+
+  /* Safe areas */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+
+  color-scheme: light;
+}

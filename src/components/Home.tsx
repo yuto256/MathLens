@@ -1,51 +1,56 @@
-import type { RefObject, ReactNode } from 'react'
-import { IconKey, IconShutter, IconX } from './Icons'
-import { FormulaChip } from './Formula'
-import type { HistoryEntry } from '../lib/settings'
+import { forwardRef } from 'react'
+import { HistoryList } from './HistoryList'
+import { IconKey, IconShutter } from './Icons'
+import { LatestResult } from './LatestResult'
+import type { HistoryEntry } from '../lib/history'
 
 type Props = {
-  top: ReactNode
+  latest: HistoryEntry | null
   history: HistoryEntry[]
+  error: string | null
+  onDismissError: () => void
   onRemove: (id: string) => void
   onRead: () => void
-  onKey: () => void
-  readRef: RefObject<HTMLButtonElement>
+  onOpenApiKey: () => void
 }
 
-export function Home({ top, history, onRemove, onRead, onKey, readRef }: Props) {
+/**
+ * The main screen. `readButtonRef` anchors the distortion wave so it opens
+ * up from the read button.
+ */
+export const Home = forwardRef<HTMLButtonElement, Props>(function Home(
+  { latest, history, error, onDismissError, onRemove, onRead, onOpenApiKey },
+  readButtonRef
+) {
   return (
     <div className="home">
-      <div className="home-main">
-        <div className="home-top frame scrollable">
-          {top}
-          <button className="icon-button home-key" onClick={onKey} aria-label="API キー">
-            <IconKey />
-          </button>
-        </div>
-        <div className="home-middle frame scrollable">
-          {history.length ? (
-            history.map((entry) => (
-              <div className="history-row" key={entry.id}>
-                <div className="history-chips scrollable">
-                  {entry.expressions.map((latex, i) => (
-                    <FormulaChip key={i} latex={latex} />
-                  ))}
-                </div>
-                <button className="icon-button row-delete" onClick={() => onRemove(entry.id)} aria-label="削除">
-                  <IconX />
-                </button>
-              </div>
-            ))
-          ) : (
-            <p className="home-hint">まだ履歴はありません</p>
-          )}
-        </div>
-      </div>
-      <div className="home-bottom">
-        <button ref={readRef} className="shutter" onClick={onRead} aria-label="読み取り">
-          <IconShutter />
+      <header className="home-header">
+        <h1 className="wordmark">
+          Math<span className="wordmark-lens">Lens</span>
+        </h1>
+        <button
+          type="button"
+          className="icon-button"
+          onClick={onOpenApiKey}
+          aria-label="API キーを設定"
+        >
+          <IconKey size={18} />
         </button>
-      </div>
+      </header>
+
+      <main className="home-main">
+        <LatestResult entry={latest} error={error} onDismissError={onDismissError} />
+        <HistoryList entries={history} onRemove={onRemove} />
+      </main>
+
+      <footer className="home-footer">
+        <button ref={readButtonRef} type="button" className="read-button" onClick={onRead}>
+          <span className="read-button-mark">
+            <IconShutter size={20} />
+          </span>
+          数式を読み取る
+        </button>
+      </footer>
     </div>
   )
-}
+})

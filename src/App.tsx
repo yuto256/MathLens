@@ -1,209 +1,141 @@
-import { useEffect, useRef, useState } from 'react'
-import { DistortionWave } from 'distortion-waves'
-import { InstallGate } from './components/InstallGate'
-import { ApiKeyModal } from './components/ApiKeyModal'
-import { Home } from './components/Home'
+import { useCallback, useRef, useState } from 'react'
+import { ApiKeySheet } from './components/ApiKeySheet'
 import { CameraOverlay } from './components/CameraOverlay'
+import { Home } from './components/Home'
+import { InstallGate } from './components/InstallGate'
 import { Processing } from './components/Processing'
-import { FormulaChip } from './components/Formula'
-import { IconAperture, IconX } from './components/Icons'
-import { captureFrame } from './lib/capture'
-import { recognize, ApiKeyError } from './lib/gemini'
+import { useInstallPrompt } from './hooks/useInstallPrompt'
+import { DistortionWave } from 'distortion-waves'
+import { clearApiKey, loadApiKey, saveApiKey } from './lib/apiKey'
 import {
-  clearApiKey,
-  loadApiKey,
-  loadHistory,
+  detectPlatform,
+  isStandalone,
   loadInstallDismissed,
-  MAX_HISTORY,
-  saveApiKey,
-  saveHistory,
-  saveInstallDismissed,
-  type HistoryEntry
-} from './lib/settings'
+  saveInstallDismissed
+} from './lib/install'
+import { captureFrame } from './lib/photo'
+import { useCamera } from './lib/useCamera'
+import { useHistory } from './lib/useHistory'
+import { useMediaQuery } from './lib/useMediaQuery'
+import { useRecognition } from './lib/useRecognition'
 
-function isStandalone(): boolean {
-  return (
-    matchMedia('(display-mode: standalone)').matches ||
-    (navigator as unknown as { standalone?: boolean }).standalone === true
-  )
+function initialApiKey(): string | null {
+  try {
+    return loadApiKey()
+  } catch {
+    return null
+  }
 }
-
-function isIOS(): boolean {
-  return (
-    /iP(hone|ad|od)/.test(navigator.userAgent) ||
-    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
-  )
-}
-
-function needsInstallGate(): boolean {
-  return !isStandalone() && !loadInstallDismissed()
-}
-
-type Pending = { photo: string; controller: AbortController }
 
 export default function App() {
-  const [installGate, setInstallGate] = useState(needsInstallGate)
-  const [canInstall, setCanInstall] = useState(false)
-  const installPromptRef = useRef<{ prompt: () => Promise<void> } | null>(null)
-
-  const [apiKey, setApiKey] = useState<string | null>(loadApiKey)
-  const [keyModal, setKeyModal] = useState<'change' | null>(null)
-
-  const [cameraVisible, setCameraVisible] = useState(false)
-  const [pending, setPending] = useState<Pending | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [history, setHistory] = useState<HistoryEntry[]>(loadHistory)
-
-  const [waveType, setWaveType] = useState<'vertical' | 'center'>(
-    matchMedia('(min-width: 768px)').matches ? 'center' : 'vertical'
+  const [showInstallGate, setShowInstallGate] = useState(
+    () => !isStandalone() && !loadInstallDismissed()
   )
 
-  const videoRef = useRef<HTMLVideoElement>(null)
-  const readRef = useRef<HTMLButtonElement>(null)
+  const [apiKey, setApiKey] = useState<string | null>(initialApiKey)
+  // The key is required, so a missing one opens the sheet as soon as the gate is passed.
+  // Dismissing that sheet leaves the sheet closed (the person chose to just look first).
+  const [apiKeySheet, setApiKeySheet] = useState<'first' | 'change' | null>(
+    () => (initialApiKey() ? null : 'first')
+  )
+  const prompt = useInstallPrompt()
 
-  useEffect(() => {
-    const onPrompt = (e: Event) => {
-      e.preventDefault()
-      installPromptRef.current = e as unknown as { prompt: () => Promise<void> }
-      setCanInstall(true)
+  const openApiKeySheet = useCallback(() => {
+    setApiKeySheet(apiKey ? 'change' : 'first')
+  }, [apiKey])
+
+  const history = useHistory()
+  const recognition = useRecognition({
+    onSuccess: history.add,
+    onAuthError: () => {
+      clearApiKey()
+      setApiKey(null)
+      setApiKeySheet('first')
     }
-    const onInstalled = () => {
+  })
+
+  const [cameraOpen, setCameraOpen] = useState(false)
+  const camera = useCamera(cameraOpen)
+  const waveSourceRef = useRef<HTMLButtonElement>(null)
+  const isWide = useMediaQuery('(min-width: 768px)')
+
+  const capture = useCallback(() => {
+    if (!apiKey) {
+      setApiKeySheet('first')
+      return
+    }
+    const photo = captureFrame(camera.videoRef.current)
+    if (!photo) return
+    // Show the loading screen first, then release the camera behind it.
+    void recognition.start(photo, apiKey)
+    setCameraOpen(false)
+  }, [apiKey, camera.videoRef, recognition])
+
+  if (showInstallGate) {
+    const skip = () => {
       saveInstallDismissed()
-      setInstallGate(false)
+      setShowInstallGate(false)
     }
-    window.addEventListener('beforeinstallprompt', onPrompt)
-    window.addEventListener('appinstalled', onInstalled)
-    return () => {
-      window.removeEventListener('beforeinstallprompt', onPrompt)
-      window.removeEventListener('appinstalled', onInstalled)
-    }
-  }, [])
-
-  useEffect(() => {
-    const mq = matchMedia('(min-width: 768px)')
-    const apply = () => setWaveType(mq.matches ? 'center' : 'vertical')
-    apply()
-    mq.addEventListener('change', apply)
-    return () => mq.removeEventListener('change', apply)
-  }, [])
-
-  const closeInstallGate = () => {
-    saveInstallDismissed()
-    setInstallGate(false)
-  }
-
-  const capture = async () => {
-    const shot = captureFrame(videoRef.current)
-    if (!shot) return
-    setCameraVisible(false)
-    const controller = new AbortController()
-    setPending({ photo: shot, controller })
-    try {
-      const expressions = await recognize(shot, apiKey!, controller.signal)
-      const entry: HistoryEntry = {
-        id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-        ts: Date.now(),
-        expressions
-      }
-      const next = [entry, ...history].slice(0, MAX_HISTORY)
-      setHistory(next)
-      saveHistory(next)
-      setPending(null)
-    } catch (e) {
-      setPending(null)
-      if (controller.signal.aborted) return
-      if (e instanceof ApiKeyError) {
-        clearApiKey()
-        setApiKey(null)
-        setKeyModal(null)
-        return
-      }
-      setError((e as Error).message)
-    }
-  }
-
-  const cancelPending = () => {
-    pending?.controller.abort()
-    setPending(null)
-  }
-
-  const removeEntry = (id: string) => {
-    const next = history.filter((h) => h.id !== id)
-    setHistory(next)
-    saveHistory(next)
-  }
-
-  if (installGate) {
     return (
       <InstallGate
-        canInstall={canInstall}
-        isIOS={isIOS()}
+        platform={detectPlatform()}
+        canPromptInstall={prompt.canPrompt}
         onInstall={() => {
-          installPromptRef.current?.prompt().catch(() => {})
-          closeInstallGate()
+          saveInstallDismissed()
+          void prompt.prompt()
+          setShowInstallGate(false)
         }}
-        onSkip={closeInstallGate}
+        onSkip={skip}
       />
     )
   }
 
-  const latest = history[0] ?? null
-  const rest = history.slice(1, 6)
-
-  const top = pending ? (
-    <Processing photo={pending.photo} onCancel={cancelPending} />
-  ) : error ? (
-    <div className="top-error">
-      <p>{error}</p>
-      <button className="icon-button" onClick={() => setError(null)} aria-label="閉じる">
-        <IconX />
-      </button>
-    </div>
-  ) : latest ? (
-    latest.expressions.map((latex, i) => <FormulaChip key={i} latex={latex} />)
-  ) : (
-    <div className="top-empty">
-      <IconAperture />
-    </div>
-  )
+  const [latest, ...older] = history.entries
 
   return (
     <div className="app">
       <DistortionWave
-        revealed={cameraVisible}
-        source={readRef}
-        type={waveType}
-        palette="#9a6b2f"
+        className="app-wave"
+        revealed={cameraOpen}
+        source={waveSourceRef}
+        type={isWide ? 'center' : 'vertical'}
+        palette="#8a5a22"
         revealedContent={
           <CameraOverlay
-            active={cameraVisible}
-            videoRef={videoRef}
-            onClose={() => setCameraVisible(false)}
+            videoRef={camera.videoRef}
+            state={camera.state}
+            error={camera.error}
+            onClose={() => setCameraOpen(false)}
             onCapture={capture}
           />
         }
-        style={{ position: 'absolute', inset: 0, overflow: 'hidden' }}
+        overlay={
+          recognition.photo ? (
+            <Processing photo={recognition.photo} onCancel={recognition.cancel} />
+          ) : null
+        }
       >
         <Home
-          top={top}
-          history={rest}
-          onRemove={removeEntry}
-          onRead={() => {
-            if (apiKey) setCameraVisible(true)
-          }}
-          onKey={() => setKeyModal('change')}
-          readRef={readRef}
+          ref={waveSourceRef}
+          latest={latest ?? null}
+          history={older}
+          error={recognition.error}
+          onDismissError={recognition.dismissError}
+          onRemove={history.remove}
+          onRead={() => setCameraOpen(true)}
+          onOpenApiKey={openApiKeySheet}
         />
       </DistortionWave>
-      {(!apiKey || keyModal === 'change') && (
-        <ApiKeyModal
-          mode={apiKey ? 'change' : 'register'}
-          onClose={() => setKeyModal(null)}
+
+      {apiKeySheet && (
+        <ApiKeySheet
+          mode={apiKeySheet}
           onSave={(key) => {
             saveApiKey(key)
             setApiKey(key)
-            setKeyModal(null)
+            setApiKeySheet(null)
           }}
+          onClose={() => setApiKeySheet(null)}
         />
       )}
     </div>

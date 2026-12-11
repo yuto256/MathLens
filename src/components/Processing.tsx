@@ -1,26 +1,55 @@
-import { useEffect, useState } from 'react'
+import { PHASES } from '../lib/processingPhases'
+import { toJpegDataUrl } from '../lib/photo'
+import { useProcessingPhase } from '../lib/useProcessingPhase'
 import { IconX } from './Icons'
 
-const SYMBOLS = ['∫', '∑', 'π', '√', '∂', '∞', '≈', 'θ', 'λ', 'Δ']
+type Props = {
+  /** Base64 JPEG of the captured frame, shown dimmed behind the status. */
+  photo: string
+  onCancel: () => void
+}
 
-export function Processing({ photo, onCancel }: { photo: string; onCancel: () => void }) {
-  const [i, setI] = useState(0)
-
-  useEffect(() => {
-    const t = setInterval(() => setI((v) => (v + 1) % SYMBOLS.length), 900)
-    return () => clearInterval(t)
-  }, [])
+/**
+ * Loading screen shown while the recognition request is in flight.
+ * Unmounted by the caller the moment the response arrives or is cancelled,
+ * which is what interrupts the phase sequence.
+ */
+export function Processing({ photo, onCancel }: Props) {
+  const phaseIndex = useProcessingPhase()
 
   return (
-    <div className="processing">
-      <img className="proc-photo" src={`data:image/jpeg;base64,${photo}`} alt="" />
-      <div className="proc-overlay" aria-hidden="true">
-        <span className="proc-symbol">{SYMBOLS[i]}</span>
-      </div>
-      <div className="proc-scan" aria-hidden="true" />
-      <button className="icon-button proc-cancel" onClick={onCancel} aria-label="キャンセル">
-        <IconX />
+    <div className="processing" role="status" aria-live="polite">
+      <img className="processing-photo" src={toJpegDataUrl(photo)} alt="" />
+      <div className="processing-shade" aria-hidden="true" />
+
+      <button
+        type="button"
+        className="icon-button processing-cancel"
+        onClick={onCancel}
+        aria-label="キャンセル"
+      >
+        <IconX size={20} />
       </button>
+
+      <div className="processing-status">
+        <div className="phase-viewport">
+          {PHASES.map((label, index) => (
+            <div
+              key={label}
+              className="phase-line"
+              data-state={index < phaseIndex ? 'finished' : index === phaseIndex ? 'in' : 'pending'}
+              aria-hidden={index !== phaseIndex}
+            >
+              {label}
+            </div>
+          ))}
+        </div>
+        <div className="phase-dots" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </div>
+      </div>
     </div>
   )
 }

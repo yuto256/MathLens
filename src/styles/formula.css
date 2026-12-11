@@ -1,0 +1,87 @@
+/* A rendered LaTeX expression that copies its source on tap. */
+
+.formula {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  padding: 10px 44px 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+  text-align: left;
+  transition: background-color var(--duration-quick) ease;
+}
+
+.formula:hover {
+  background: var(--accent-soft);
+}
+
+.latest .formula {
+  padding: 14px 46px 14px 16px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+}
+
+.formula-math {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  color: var(--ink);
+}
+
+.formula-math::-webkit-scrollbar {
+  display: none;
+}
+
+.formula-math .katex-display {
+  margin: 0;
+}
+
+.latest .formula-math {
+  font-size: clamp(1rem, 4.4vw, 1.6rem);
+}
+
+.formula-math .katex {
+  white-space: nowrap;
+}
+
+/* Wide expressions stay on one line and pan inside their chip. */
+.formula-math .katex-display > .katex {
+  text-align: left;
+}
+
+.formula-source {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.formula-action {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: var(--ink-faint);
+  transform: translateY(-50%);
+  pointer-events: none;
+  transition: color var(--duration-quick) ease, background-color var(--duration-quick) ease;
+}
+
+.formula:hover .formula-action {
+  color: var(--ink);
+}
+
+.formula[data-copied='true'] .formula-action {
+  color: var(--accent);
+  background: var(--accent-soft);
+}

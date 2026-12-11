@@ -1,56 +1,57 @@
-import { useEffect, type RefObject } from 'react'
+import type { RefObject } from 'react'
 import { IconShutter, IconX } from './Icons'
+import type { CameraState } from '../lib/useCamera'
 
 type Props = {
-  active: boolean
   videoRef: RefObject<HTMLVideoElement>
+  state: CameraState
+  error: string | null
   onClose: () => void
   onCapture: () => void
 }
 
-export function CameraOverlay({ active, videoRef, onClose, onCapture }: Props) {
-  useEffect(() => {
-    if (!active) return
-    let stream: MediaStream | null = null
-    let cancelled = false
-
-    navigator.mediaDevices
-      .getUserMedia({
-        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
-        audio: false
-      })
-      .then((s) => {
-        if (cancelled) {
-          s.getTracks().forEach((t) => t.stop())
-          return
-        }
-        stream = s
-        const video = videoRef.current
-        if (video) {
-          video.srcObject = s
-          video.play().catch(() => {})
-        }
-      })
-      .catch(() => {})
-
-    return () => {
-      cancelled = true
-      stream?.getTracks().forEach((t) => t.stop())
-    }
-  }, [active, videoRef])
-
+/** The revealed view of the wave: live camera preview and shutter. */
+export function CameraOverlay({ videoRef, state, error, onClose, onCapture }: Props) {
   return (
     <div className="camera">
       <video ref={videoRef} className="camera-video" playsInline muted autoPlay />
-      <div className="camera-frame" aria-hidden="true">
-        <i /><i /><i /><i />
+
+      <div className="camera-guide" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+        <i />
       </div>
-      <button className="icon-button camera-close" onClick={onClose} aria-label="閉じる">
-        <IconX />
+      <p className="camera-hint">数式を枠に収めてください</p>
+
+      <button type="button" className="icon-button camera-close" onClick={onClose} aria-label="閉じる">
+        <IconX size={20} />
       </button>
-      <button className="shutter camera-shutter" onClick={onCapture} aria-label="撮影">
-        <IconShutter />
-      </button>
+
+      {state === 'error' ? (
+        <div className="camera-notice" role="alert">
+          <p>{error}</p>
+          <button type="button" className="button-quiet" onClick={onClose}>
+            戻る
+          </button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          className="camera-shutter"
+          onClick={onCapture}
+          disabled={state !== 'ready'}
+          aria-label="撮影する"
+        >
+          <IconShutter size={34} />
+        </button>
+      )}
+
+      {state === 'starting' && (
+        <div className="camera-notice" aria-hidden="true">
+          <span className="spinner" />
+        </div>
+      )}
     </div>
   )
 }

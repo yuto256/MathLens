@@ -2,23 +2,25 @@ import { useEffect, useMemo, useState } from 'react'
 import katex from 'katex'
 import { IconCheck, IconCopy } from './Icons'
 
-const REVERT_MS = 1500
+const COPIED_FEEDBACK_MS = 1500
 
-export function FormulaChip({ latex }: { latex: string }) {
+function renderLatex(latex: string): string | null {
+  try {
+    return katex.renderToString(latex, { displayMode: true, throwOnError: false, output: 'html' })
+  } catch {
+    return null
+  }
+}
+
+/** Renders LaTeX with KaTeX; taps copy the raw LaTeX source. */
+export function Formula({ latex, className }: { latex: string; className?: string }) {
   const [copied, setCopied] = useState(false)
-
-  const html = useMemo(() => {
-    try {
-      return katex.renderToString(latex, { displayMode: true, throwOnError: false, output: 'html' })
-    } catch {
-      return null
-    }
-  }, [latex])
+  const html = useMemo(() => renderLatex(latex), [latex])
 
   useEffect(() => {
     if (!copied) return
-    const t = setTimeout(() => setCopied(false), REVERT_MS)
-    return () => clearTimeout(t)
+    const timer = window.setTimeout(() => setCopied(false), COPIED_FEEDBACK_MS)
+    return () => window.clearTimeout(timer)
   }, [copied])
 
   const copy = async () => {
@@ -26,22 +28,26 @@ export function FormulaChip({ latex }: { latex: string }) {
       await navigator.clipboard.writeText(latex)
       setCopied(true)
     } catch {
-      /* clipboard unavailable */
+      /* clipboard unavailable (insecure context): leave the tap a no-op */
     }
   }
 
   return (
-    <div className="chip" onClick={copy}>
-      <div className="chip-scroll">
-        {html ? (
-          <div className="chip-math" dangerouslySetInnerHTML={{ __html: html }} />
-        ) : (
-          <code className="chip-fallback">{latex}</code>
-        )}
-      </div>
-      <span className={`chip-icon${copied ? ' is-copied' : ''}`} aria-hidden="true">
-        {copied ? <IconCheck /> : <IconCopy />}
+    <button
+      type="button"
+      className={className ? `formula ${className}` : 'formula'}
+      data-copied={copied}
+      onClick={copy}
+      aria-label={copied ? 'コピーしました' : 'LaTeX をコピー'}
+    >
+      {html ? (
+        <div className="formula-math" dangerouslySetInnerHTML={{ __html: html }} />
+      ) : (
+        <code className="formula-source">{latex}</code>
+      )}
+      <span className="formula-action" aria-hidden="true">
+        {copied ? <IconCheck size={16} /> : <IconCopy size={16} />}
       </span>
-    </div>
+    </button>
   )
 }
