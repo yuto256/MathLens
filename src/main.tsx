@@ -7,6 +7,8 @@ import { registerSW } from 'virtual:pwa-register'
 
 registerSW({ immediate: true })
 
+document.addEventListener('gesturestart', (e) => e.preventDefault())
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />

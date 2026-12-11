@@ -13,12 +13,17 @@ type GeminiResponse = {
   error?: { message?: string }
 }
 
-export async function recognize(imageBase64: string, apiKey: string): Promise<string> {
+export async function recognize(
+  imageBase64: string,
+  apiKey: string,
+  signal?: AbortSignal
+): Promise<string[]> {
   let res: Response
   try {
     res = await fetch(`${ENDPOINT}/${MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      signal,
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
         contents: [
@@ -31,13 +36,14 @@ export async function recognize(imageBase64: string, apiKey: string): Promise<st
           responseMimeType: 'application/json',
           responseSchema: {
             type: 'OBJECT',
-            properties: { latex: { type: 'STRING' } },
-            required: ['latex']
+            properties: { expressions: { type: 'ARRAY', items: { type: 'STRING' } } },
+            required: ['expressions']
           }
         }
       })
     })
-  } catch {
+  } catch (e) {
+    if (signal?.aborted) throw e
     throw new Error('ネットワークに接続できません')
   }
 
@@ -52,14 +58,19 @@ export async function recognize(imageBase64: string, apiKey: string): Promise<st
 
   const text = data.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? ''
   try {
-    const latex = JSON.parse(text).latex
-    if (typeof latex !== 'string' || !latex.trim()) throw new Error()
-    return stripFences(latex.trim())
+    const parsed = JSON.parse(stripFences(text))
+    const list = parsed.expressions
+    if (!Array.isArray(list)) throw new Error()
+    const expressions = list
+      .filter((s): s is string => typeof s === 'string' && s.trim().length > 0)
+      .map((s) => stripFences(s.trim()))
+    if (!expressions.length) throw new Error()
+    return expressions
   } catch {
     throw new Error('読み取りに失敗しました')
   }
 }
 
 function stripFences(s: string): string {
-  return s.replace(/^```(?:latex)?\s*/i, '').replace(/\s*```$/, '')
+  return s.replace(/```(?:latex)?\s*/gi, '').replace(/```/g, '')
 }
