@@ -1,6 +1,11 @@
-/** Longest side of the JPEG sent to the model, in pixels. */
-const MAX_DIMENSION = 1600
-const JPEG_QUALITY = 0.85
+/**
+ * Longest side of the JPEG sent to the model, in pixels.
+ * 1600px uploaded noticeably more data than the model can use: the API
+ * caps an image at roughly 1120 tokens regardless, and on a phone uplink
+ * the extra bytes are pure waiting time. 1280px keeps handwriting legible.
+ */
+const MAX_DIMENSION = 1280
+const JPEG_QUALITY = 0.8
 
 /**
  * Grabs the current video frame as a base64 JPEG (no data-URL prefix).

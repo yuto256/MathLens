@@ -28,13 +28,14 @@ describe('recognize', () => {
     await recognize({ ...base, fetchImpl })
 
     const [url, init] = (fetchImpl as unknown as ReturnType<typeof vi.fn>).mock.calls[0]
-    expect(url).toContain('gemma-4-31b-it:generateContent')
+    expect(url).toContain('gemini-3.5-flash-lite:generateContent')
     expect(url).toContain('key=key-123')
     const body = JSON.parse(init.body)
     expect(body.contents[0].parts[0].inlineData).toEqual({ mimeType: 'image/jpeg', data: 'abc' })
     expect(body.systemInstruction.parts[0].text.length).toBeGreaterThan(0)
     expect(body.generationConfig.responseMimeType).toBe('application/json')
     expect(body.generationConfig.thinkingConfig).toEqual({ thinkingLevel: 'MINIMAL' })
+    expect(body.generationConfig.maxOutputTokens).toBe(4096)
   })
 
   it('strips code fences the model may add', async () => {

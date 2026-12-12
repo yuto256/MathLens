@@ -7,6 +7,11 @@ import systemPromptConfig from '../config/system-prompt.txt?raw'
  */
 
 const API_ROOT = 'https://generativelanguage.googleapis.com/v1beta/models'
+// The model is config (src/config/model.txt). It defaults to the Flash-Lite
+// tier: the previous 31B Gemma served requests far more slowly, while this
+// transcription task needs perception, not deep reasoning. MINIMAL thinking
+// below is the Flash-Lite default and is not supported by every model, so
+// keep the pair in sync when swapping models.
 const MODEL = modelConfig.trim()
 const SYSTEM_PROMPT = systemPromptConfig.trim()
 
@@ -64,6 +69,10 @@ function postGenerateContent({
     ],
     generationConfig: {
       temperature: 0,
+      // Cap the answer well above anything one photo can contain, so a
+      // runaway generation cannot burn the model's full output budget
+      // (and the person's patience) token by token.
+      maxOutputTokens: 4096,
       thinkingConfig: { thinkingLevel: 'MINIMAL' },
       responseMimeType: 'application/json',
       responseSchema: {
