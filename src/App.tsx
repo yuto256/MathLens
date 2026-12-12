@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ApiKeySheet } from './components/ApiKeySheet'
 import { CameraOverlay } from './components/CameraOverlay'
 import { Home } from './components/Home'
@@ -19,6 +19,9 @@ import type { HistoryEntry } from './lib/history'
 import { useHistory } from './lib/useHistory'
 import { useMediaQuery } from './lib/useMediaQuery'
 import { useRecognition } from './lib/useRecognition'
+
+/** Matches the .camera[data-leaving] exit animation in camera.css. */
+const CAMERA_EXIT_MS = 240
 
 function initialApiKey(): string | null {
   try {
@@ -75,8 +78,34 @@ export default function App() {
     setUndoEntry(null)
   }, [history, undoEntry])
 
-  const [cameraOpen, setCameraOpen] = useState(false)
-  const camera = useCamera(cameraOpen)
+  // The camera closes through a short fade: 'closing' keeps it mounted
+  // (and the stream alive) until the exit animation has played, while a
+  // capture skips straight to 'closed' because the wave takes over.
+  const [cameraPhase, setCameraPhase] = useState<'closed' | 'open' | 'closing'>('closed')
+  const cameraPhaseRef = useRef(cameraPhase)
+  const cameraCloseTimer = useRef<number | null>(null)
+  const setCameraPhaseBoth = useCallback((phase: typeof cameraPhase) => {
+    cameraPhaseRef.current = phase
+    setCameraPhase(phase)
+  }, [])
+  const clearCameraCloseTimer = useCallback(() => {
+    if (cameraCloseTimer.current !== null) {
+      window.clearTimeout(cameraCloseTimer.current)
+      cameraCloseTimer.current = null
+    }
+  }, [])
+  const openCamera = useCallback(() => {
+    clearCameraCloseTimer()
+    setCameraPhaseBoth('open')
+  }, [clearCameraCloseTimer, setCameraPhaseBoth])
+  const closeCamera = useCallback(() => {
+    if (cameraPhaseRef.current !== 'open') return
+    setCameraPhaseBoth('closing')
+    clearCameraCloseTimer()
+    cameraCloseTimer.current = window.setTimeout(() => setCameraPhaseBoth('closed'), CAMERA_EXIT_MS)
+  }, [clearCameraCloseTimer, setCameraPhaseBoth])
+  useEffect(() => clearCameraCloseTimer, [clearCameraCloseTimer])
+  const camera = useCamera(cameraPhase !== 'closed')
   const shutterRef = useRef<HTMLButtonElement>(null)
   const [waveSource, setWaveSource] = useState<WaveSource | null>(null)
   const isWide = useMediaQuery('(min-width: 768px)')
@@ -96,8 +125,9 @@ export default function App() {
     )
     // The captured frame becomes the first view of the shutter-to-processing wave.
     void recognition.start(photo, apiKey)
-    setCameraOpen(false)
-  }, [apiKey, camera.videoRef, recognition])
+    clearCameraCloseTimer()
+    setCameraPhaseBoth('closed')
+  }, [apiKey, camera.videoRef, recognition, clearCameraCloseTimer, setCameraPhaseBoth])
 
   if (showInstallGate) {
     const skip = () => {
@@ -134,18 +164,19 @@ export default function App() {
             setApiKeySheet('first')
             return
           }
-          setCameraOpen(true)
+          openCamera()
         }}
         onOpenApiKey={openApiKeySheet}
       />
 
-      {cameraOpen && (
+      {cameraPhase !== 'closed' && (
         <CameraOverlay
           videoRef={camera.videoRef}
           shutterRef={shutterRef}
           state={camera.state}
           error={camera.error}
-          onClose={() => setCameraOpen(false)}
+          leaving={cameraPhase === 'closing'}
+          onClose={closeCamera}
           onCapture={capture}
         />
       )}
@@ -157,6 +188,8 @@ export default function App() {
           type={isWide ? 'center' : 'vertical'}
           palette={isDark ? '#e58a51' : '#b14a22'}
           onCancel={recognition.cancel}
+          leaving={recognition.leaving}
+          onLeft={recognition.finishLeave}
         />
       )}
 

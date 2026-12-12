@@ -9,13 +9,11 @@ import { Processing } from './Processing'
 let container: HTMLDivElement
 let root: Root
 
-const visibleLabel = () =>
-  container.querySelector('.phase-line[data-state="in"]')?.textContent ?? null
-
-const advance = (ms: number) =>
+const render = (props: { onCancel?: () => void; leaving?: boolean } = {}) => {
   act(() => {
-    vi.advanceTimersByTime(ms)
+    root.render(<Processing photo="abc" onCancel={props.onCancel ?? (() => {})} leaving={props.leaving} />)
   })
+}
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -31,47 +29,27 @@ afterEach(() => {
 })
 
 describe('Processing', () => {
-  it('walks through the three phases at 0s, 4s and 11s', () => {
-    act(() => {
-      root.render(<Processing photo="abc" onCancel={() => {}} />)
-    })
-    expect(visibleLabel()).toBe('数式を検出しています')
-
-    advance(3999)
-    expect(visibleLabel()).toBe('数式を検出しています')
-
-    advance(1)
-    expect(visibleLabel()).toBe('LaTeX に変換しています')
-
-    advance(6999)
-    expect(visibleLabel()).toBe('LaTeX に変換しています')
-
-    advance(1)
-    expect(visibleLabel()).toBe('まもなく完了します')
-
-    advance(60_000)
-    expect(visibleLabel()).toBe('まもなく完了します')
+  it('shows the centre sweep bar with a reading label, no phase steps', () => {
+    render()
+    expect(container.querySelector('.processing-bar')).not.toBeNull()
+    expect(container.querySelector('.processing-sweep')).not.toBeNull()
+    expect(container.querySelector('.processing-label')?.textContent).toBe('数式を読み取り中')
+    expect(container.querySelector('.phase-line')).toBeNull()
+    expect(container.querySelector('.phase-progress')).toBeNull()
   })
 
-  it('shows only one phase at a time and marks the passed ones as finished', () => {
+  it('needs no timers: advancing time changes nothing and registers none', () => {
+    render()
     act(() => {
-      root.render(<Processing photo="abc" onCancel={() => {}} />)
+      vi.advanceTimersByTime(60_000)
     })
-    advance(4000)
-    const states = [...container.querySelectorAll('.phase-line')].map((line) =>
-      line.getAttribute('data-state')
-    )
-    expect(states).toEqual(['finished', 'in', 'pending'])
-    const progress = [...container.querySelectorAll('.phase-progress i')].map((segment) =>
-      segment.getAttribute('data-state')
-    )
-    expect(progress).toEqual(['finished', 'in', 'pending'])
+    // The sweep is pure CSS; the component must not schedule JS work.
+    expect(vi.getTimerCount()).toBe(0)
+    expect(container.querySelector('.processing-sweep')).not.toBeNull()
   })
 
-  it('replaces the old scan animation with a plain photo backdrop', () => {
-    act(() => {
-      root.render(<Processing photo="abc" onCancel={() => {}} />)
-    })
+  it('shows the captured photo as the backdrop', () => {
+    render()
     expect(container.querySelector('.proc-scan')).toBeNull()
     expect(container.querySelector('.proc-symbol')).toBeNull()
     expect(container.querySelector('img')?.getAttribute('src')).toBe('data:image/jpeg;base64,abc')
@@ -79,23 +57,32 @@ describe('Processing', () => {
 
   it('cancels immediately when the cancel button is pressed', () => {
     const onCancel = vi.fn()
-    act(() => {
-      root.render(<Processing photo="abc" onCancel={onCancel} />)
-    })
-    advance(2500)
+    render({ onCancel })
     act(() => {
       ;(container.querySelector('.processing-cancel') as HTMLButtonElement).click()
     })
     expect(onCancel).toHaveBeenCalledTimes(1)
   })
 
-  it('stops updating once unmounted, so an early response interrupts the sequence', () => {
+  it('disables cancel while leaving, once the request has settled', () => {
+    const onCancel = vi.fn()
+    render({ onCancel, leaving: true })
+    const button = container.querySelector<HTMLButtonElement>('.processing-cancel')
+    expect(button?.disabled).toBe(true)
     act(() => {
-      root.render(<Processing photo="abc" onCancel={() => {}} />)
+      button?.click()
     })
-    advance(2100)
+    expect(onCancel).not.toHaveBeenCalled()
+  })
+
+  it('unmounts cleanly with no timers left behind', () => {
+    render()
     act(() => root.render(<div />))
-    expect(() => advance(10_000)).not.toThrow()
+    expect(() => {
+      act(() => {
+        vi.advanceTimersByTime(10_000)
+      })
+    }).not.toThrow()
     expect(vi.getTimerCount()).toBe(0)
   })
 })

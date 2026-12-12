@@ -1,6 +1,8 @@
 /*
- * Loading screen: the captured photo, dimmed, with one glass status card.
- * Each phase change updates the active step and the segmented progress line.
+ * Processing screen: the captured photo, dimmed, with a single bar at the
+ * centre of the screen. A blurred segment sweeps left-right along it while
+ * the request is in flight. The wave layer fades out (.is-leaving) once the
+ * reverse wave has brought the still back, handing over to Home.
  */
 
 .processing-wave {
@@ -9,6 +11,21 @@
   z-index: 20;
   overflow: hidden;
   background: var(--night);
+}
+
+.processing-wave[data-leaving='true'] {
+  pointer-events: none;
+}
+
+.processing-wave.is-leaving {
+  animation: processing-out 320ms var(--ease-out) forwards;
+}
+
+@keyframes processing-out {
+  to {
+    opacity: 0;
+    transform: translateY(-10px) scale(1.025);
+  }
 }
 
 .processing-still {
@@ -74,164 +91,87 @@
   background: var(--on-night);
 }
 
-.processing-status {
+.processing-cancel:disabled {
+  opacity: 0.4;
+}
+
+/* --- centre bar --- */
+
+.processing-center {
   position: absolute;
-  left: 50%;
-  bottom: calc(var(--safe-bottom) + 40px);
-  width: min(88%, 420px);
-  padding: 21px 22px 20px;
-  border: 1px solid rgba(244, 239, 229, 0.14);
-  border-radius: 22px;
-  background: rgba(18, 15, 11, 0.72);
-  color: var(--on-night);
-  text-align: left;
-  transform: translateX(-50%);
-  box-shadow: 0 32px 64px -32px rgba(0, 0, 0, 0.8);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-}
-
-.processing-kicker {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--on-night-soft);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-}
-
-.processing-live {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 0 3px rgba(229, 138, 81, 0.18);
-  animation: live-pulse 1.6s var(--ease-in-out) infinite;
-}
-
-@keyframes live-pulse {
-  0%,
-  100% {
-    opacity: 0.55;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-
-.phase-list {
+  inset: 0;
   display: flex;
   flex-direction: column;
-  gap: 1px;
-  margin: 13px 0 17px;
-  padding: 0;
-  list-style: none;
-}
-
-.phase-line {
-  display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 5px 0;
-  color: rgba(244, 239, 229, 0.4);
-  font-size: 13px;
-  line-height: 1.55;
-  transition: color 220ms ease;
+  justify-content: center;
+  gap: 20px;
+  padding: 0 24px;
+  pointer-events: none;
+  animation: processing-center-in 420ms var(--ease-out) both;
 }
 
-.phase-line[data-state='in'] {
-  color: var(--on-night);
-  font-weight: 600;
+@keyframes processing-center-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
 }
 
-.phase-line[data-state='finished'] {
-  color: rgba(244, 239, 229, 0.7);
-}
-
-.phase-marker {
+.processing-bar {
   position: relative;
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 17px;
-  height: 17px;
-  border: 1.5px solid rgba(244, 239, 229, 0.26);
-  border-radius: 50%;
-  transition:
-    border-color 220ms ease,
-    background-color 220ms ease;
-}
-
-.phase-line[data-state='in'] .phase-marker {
-  border-color: var(--accent);
-  background: var(--accent);
-}
-
-.phase-line[data-state='in'] .phase-marker::after {
-  content: '';
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--night);
-}
-
-.phase-line[data-state='finished'] .phase-marker {
-  border-color: var(--accent);
-}
-
-.phase-line[data-state='finished'] .phase-marker::after {
-  content: '';
-  width: 8px;
-  height: 4px;
-  border-bottom: 1.5px solid var(--accent);
-  border-left: 1.5px solid var(--accent);
-  transform: rotate(-45deg) translate(0.5px, -1px);
-}
-
-.phase-progress {
-  display: flex;
-  gap: 5px;
-}
-
-.phase-progress i {
-  position: relative;
-  flex: 1;
-  height: 3px;
+  width: min(64%, 300px);
+  height: 6px;
   overflow: hidden;
   border-radius: 999px;
   background: rgba(244, 239, 229, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(244, 239, 229, 0.05);
 }
 
-.phase-progress i[data-state='in'] {
-  background: rgba(244, 239, 229, 0.26);
-}
-
-.phase-progress i[data-state='in']::after {
-  content: '';
+/* The blurred stick: soft edges, bright core, whooshing across the bar.
+   Ease-in-out with alternate direction spends no time at the ends beyond
+   the natural ease, so it reads as one quick stroke after another. */
+.processing-sweep {
   position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, transparent, var(--accent), transparent);
-  animation: phase-sweep 1.7s var(--ease-in-out) infinite;
+  top: 0;
+  left: 0;
+  width: 44%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(229, 138, 81, 0.85) 36%,
+    rgba(248, 220, 196, 0.98) 50%,
+    rgba(229, 138, 81, 0.85) 64%,
+    transparent 100%
+  );
+  filter: blur(1px);
+  animation: processing-sweep 0.8s var(--ease-in-out) infinite alternate;
 }
 
-.phase-progress i[data-state='finished'] {
-  background: var(--accent);
-}
-
-@keyframes phase-sweep {
+@keyframes processing-sweep {
   from {
-    transform: translateX(-100%);
+    transform: translateX(-115%);
   }
   to {
-    transform: translateX(100%);
+    transform: translateX(242%);
   }
 }
 
-@media (min-width: 768px) {
-  .processing-status {
-    bottom: calc(var(--safe-bottom) + 52px);
-    width: min(60%, 440px);
-    padding: 23px 24px 22px;
+.processing-label {
+  color: var(--on-night-soft);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-indent: 0.22em;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Park the segment in the middle of the bar instead of sweeping. */
+  .processing-sweep {
+    animation: none;
+    transform: translateX(64%);
+    opacity: 0.85;
   }
 }

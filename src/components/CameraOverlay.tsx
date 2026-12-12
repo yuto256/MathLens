@@ -7,6 +7,8 @@ type Props = {
   shutterRef: RefObject<HTMLButtonElement>
   state: CameraState
   error: string | null
+  /** True while the close animation plays; the shutter is already inert. */
+  leaving?: boolean
   onClose: () => void
   onCapture: () => void
 }
@@ -17,6 +19,7 @@ export function CameraOverlay({
   shutterRef,
   state,
   error,
+  leaving = false,
   onClose,
   onCapture
 }: Props) {
@@ -29,7 +32,7 @@ export function CameraOverlay({
   }, [onClose])
 
   return (
-    <div className="camera">
+    <div className="camera" data-leaving={leaving || undefined}>
       <video ref={videoRef} className="camera-video" playsInline muted autoPlay />
 
       <div className="camera-top">
@@ -54,7 +57,7 @@ export function CameraOverlay({
           type="button"
           className="camera-shutter"
           onClick={onCapture}
-          disabled={state !== 'ready'}
+          disabled={state !== 'ready' || leaving}
           aria-label="撮影する"
         >
           <span className="camera-shutter-inner" />
