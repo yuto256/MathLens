@@ -462,11 +462,13 @@
   color: var(--paper);
 }
 
-/* In dark theme the button itself stays black (light text keeps it readable). */
+/* In dark theme the button itself stays black (light text keeps it readable),
+   with a light edge so it stands out from the dark page. */
 @media (prefers-color-scheme: dark) {
   .read-button {
     background: #000;
     color: var(--on-night);
+    border: 1px solid rgba(244, 238, 226, 0.3);
   }
 }
 
