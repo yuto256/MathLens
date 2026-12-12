@@ -1,28 +1,59 @@
-import { useState, type FormEvent } from 'react'
+import {
+  useState,
+  type CSSProperties,
+  type FocusEvent,
+  type FormEvent,
+  type MouseEvent
+} from 'react'
 import { API_KEY_STUDIO_URL } from '../lib/apiKey'
+import { useVisualViewport } from '../lib/useVisualViewport'
 import { IconArrowRight, IconX } from './Icons'
 
 type Props = {
   /** 'first' is shown when no key is stored; 'change' when editing an existing one. */
   mode: 'first' | 'change'
+  /** The stored key, prefilled (and masked) when changing it. */
+  initialKey?: string
   onSave: (key: string) => void
   /** Runs when the sheet is dismissed; a 'first' sheet reports this as a skip. */
   onClose: () => void
 }
 
 /** Asks for a Google AI Studio API key. The key never leaves the device except to Google. */
-export function ApiKeySheet({ mode, onSave, onClose }: Props) {
-  const [value, setValue] = useState('')
+export function ApiKeySheet({ mode, initialKey = '', onSave, onClose }: Props) {
+  const [value, setValue] = useState(initialKey)
   const key = value.trim()
+  const viewport = useVisualViewport()
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
     if (key) onSave(key)
   }
 
+  // Show the whole masked key selected so typing replaces it in one go.
+  const selectAll = (event: FocusEvent<HTMLInputElement>) => {
+    const input = event.currentTarget
+    input.select()
+    window.setTimeout(() => {
+      if (document.activeElement === input) input.select()
+    }, 0)
+  }
+
+  // A tap can land while the field is already focused (programmatic autofocus
+  // often leaves the keyboard closed); keep the untouched key selected then too.
+  const selectUntouched = (event: MouseEvent<HTMLInputElement>) => {
+    if (event.currentTarget.value === initialKey) event.currentTarget.select()
+  }
+
   return (
     <div
       className="modal-backdrop"
+      style={
+        {
+          '--modal-top': `${viewport.top}px`,
+          '--modal-height': `${viewport.height}px`
+        } as CSSProperties
+      }
       role="dialog"
       aria-modal="true"
       aria-labelledby="api-key-title"
@@ -44,7 +75,7 @@ export function ApiKeySheet({ mode, onSave, onClose }: Props) {
         <div className="key-field">
           <input
             type="password"
-            placeholder="AIza..."
+            placeholder="API Key"
             aria-label="API キー"
             autoFocus
             autoComplete="off"
@@ -52,6 +83,8 @@ export function ApiKeySheet({ mode, onSave, onClose }: Props) {
             spellCheck={false}
             value={value}
             onChange={(event) => setValue(event.target.value)}
+            onFocus={selectAll}
+            onClick={selectUntouched}
           />
           <button type="submit" className="key-submit" aria-label="保存" disabled={!key}>
             <IconArrowRight size={18} />

@@ -14,11 +14,14 @@
   --accent-soft: rgba(138, 90, 34, 0.1);
   --danger: #a43b2c;
   --danger-soft: rgba(164, 59, 44, 0.08);
+  --danger-line: rgba(164, 59, 44, 0.25);
   --night: #12100c;
   --on-night: #f4efe5;
   --on-night-soft: rgba(244, 239, 229, 0.6);
+  --scrim: rgba(31, 26, 18, 0.28);
+  --sheet-shadow: rgba(31, 26, 18, 0.45);
 
-  /* Type */
+  /* Type: only the wordmark and rendered formulas use a separate family. */
   --font-display: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia,
     'Hiragino Mincho ProN', 'Yu Mincho', serif;
   --font-ui: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Hiragino Kaku Gothic ProN',
@@ -47,4 +50,30 @@
   --safe-left: env(safe-area-inset-left, 0px);
 
   color-scheme: light;
+}
+
+/* Follow the system theme; the app deliberately has no light/dark switch. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #12100c;
+    --surface: #1b1813;
+    --surface-sunken: #252017;
+    --ink: #f2ecdf;
+    --ink-soft: #b7ab98;
+    --ink-faint: #8f8573;
+    --line: rgba(242, 236, 223, 0.12);
+    --line-strong: rgba(242, 236, 223, 0.24);
+    --accent: #d8a35f;
+    --accent-soft: rgba(216, 163, 95, 0.14);
+    --danger: #e08b7c;
+    --danger-soft: rgba(224, 139, 124, 0.1);
+    --danger-line: rgba(224, 139, 124, 0.3);
+    --night: #0b0907;
+    --on-night: #f4efe5;
+    --on-night-soft: rgba(244, 239, 229, 0.6);
+    --scrim: rgba(0, 0, 0, 0.55);
+    --sheet-shadow: rgba(0, 0, 0, 0.65);
+
+    color-scheme: dark;
+  }
 }

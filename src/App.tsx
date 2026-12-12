@@ -58,6 +58,7 @@ export default function App() {
   const camera = useCamera(cameraOpen)
   const waveSourceRef = useRef<HTMLButtonElement>(null)
   const isWide = useMediaQuery('(min-width: 768px)')
+  const isDark = useMediaQuery('(prefers-color-scheme: dark)')
 
   const capture = useCallback(() => {
     if (!apiKey) {
@@ -99,7 +100,7 @@ export default function App() {
         revealed={cameraOpen}
         source={waveSourceRef}
         type={isWide ? 'center' : 'vertical'}
-        palette="#8a5a22"
+        palette={isDark ? '#d8a35f' : '#8a5a22'}
         revealedContent={
           <CameraOverlay
             videoRef={camera.videoRef}
@@ -130,6 +131,7 @@ export default function App() {
       {apiKeySheet && (
         <ApiKeySheet
           mode={apiKeySheet}
+          initialKey={apiKey ?? ''}
           onSave={(key) => {
             saveApiKey(key)
             setApiKey(key)

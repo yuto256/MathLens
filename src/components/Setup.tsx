@@ -18,7 +18,7 @@ export function Setup({ onDone }: { onDone: (key: string) => void }) {
         <input
           className="key-input"
           type="password"
-          placeholder="API key"
+          placeholder="API Key"
           autoFocus
           autoComplete="off"
           autoCapitalize="off"
