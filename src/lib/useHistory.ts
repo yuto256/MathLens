@@ -11,6 +11,7 @@ export type History = {
   entries: HistoryEntry[]
   add: (expressions: string[]) => void
   remove: (id: string) => void
+  restore: (entry: HistoryEntry) => void
   clear: () => void
 }
 
@@ -39,7 +40,16 @@ export function useHistory(): History {
     [commit]
   )
 
+  const restore = useCallback(
+    (entry: HistoryEntry) =>
+      commit((current) => {
+        if (current.some((item) => item.id === entry.id)) return current
+        return [...current, entry].sort((a, b) => b.createdAt - a.createdAt)
+      }),
+    [commit]
+  )
+
   const clear = useCallback(() => commit(() => []), [commit])
 
-  return { entries, add, remove, clear }
+  return { entries, add, remove, restore, clear }
 }

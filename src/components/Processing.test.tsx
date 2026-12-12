@@ -31,37 +31,41 @@ afterEach(() => {
 })
 
 describe('Processing', () => {
-  it('walks through the three phases at 0s, 2s and 7s', () => {
+  it('walks through the three phases at 0s, 4s and 11s', () => {
     act(() => {
       root.render(<Processing photo="abc" onCancel={() => {}} />)
     })
     expect(visibleLabel()).toBe('数式を検出しています')
 
-    advance(1999)
+    advance(3999)
     expect(visibleLabel()).toBe('数式を検出しています')
 
     advance(1)
-    expect(visibleLabel()).toBe('LaTeXのコードを生成中です')
+    expect(visibleLabel()).toBe('LaTeX に変換しています')
 
-    advance(4999)
-    expect(visibleLabel()).toBe('LaTeXのコードを生成中です')
+    advance(6999)
+    expect(visibleLabel()).toBe('LaTeX に変換しています')
 
     advance(1)
-    expect(visibleLabel()).toBe('もう少しで完了します')
+    expect(visibleLabel()).toBe('まもなく完了します')
 
     advance(60_000)
-    expect(visibleLabel()).toBe('もう少しで完了します')
+    expect(visibleLabel()).toBe('まもなく完了します')
   })
 
   it('shows only one phase at a time and marks the passed ones as finished', () => {
     act(() => {
       root.render(<Processing photo="abc" onCancel={() => {}} />)
     })
-    advance(2000)
+    advance(4000)
     const states = [...container.querySelectorAll('.phase-line')].map((line) =>
       line.getAttribute('data-state')
     )
     expect(states).toEqual(['finished', 'in', 'pending'])
+    const progress = [...container.querySelectorAll('.phase-progress i')].map((segment) =>
+      segment.getAttribute('data-state')
+    )
+    expect(progress).toEqual(['finished', 'in', 'pending'])
   })
 
   it('replaces the old scan animation with a plain photo backdrop', () => {

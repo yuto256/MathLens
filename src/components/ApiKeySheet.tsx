@@ -1,4 +1,5 @@
 import {
+  useEffect,
   useState,
   type CSSProperties,
   type FocusEvent,
@@ -7,7 +8,7 @@ import {
 } from 'react'
 import { API_KEY_STUDIO_URL } from '../lib/apiKey'
 import { useVisualViewport } from '../lib/useVisualViewport'
-import { IconArrowRight, IconX } from './Icons'
+import { IconArrowRight, IconKey, IconLock, IconX } from './Icons'
 
 type Props = {
   /** 'first' is shown when no key is stored; 'change' when editing an existing one. */
@@ -24,6 +25,14 @@ export function ApiKeySheet({ mode, initialKey = '', onSave, onClose }: Props) {
   const [value, setValue] = useState(initialKey)
   const key = value.trim()
   const viewport = useVisualViewport()
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [onClose])
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
@@ -45,6 +54,10 @@ export function ApiKeySheet({ mode, initialKey = '', onSave, onClose }: Props) {
     if (event.currentTarget.value === initialKey) event.currentTarget.select()
   }
 
+  const closeFromBackdrop = (event: MouseEvent<HTMLDivElement>) => {
+    if (event.target === event.currentTarget) onClose()
+  }
+
   return (
     <div
       className="modal-backdrop"
@@ -54,25 +67,39 @@ export function ApiKeySheet({ mode, initialKey = '', onSave, onClose }: Props) {
           '--modal-height': `${viewport.height}px`
         } as CSSProperties
       }
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="api-key-title"
+      onMouseDown={closeFromBackdrop}
     >
-      <form className="sheet" onSubmit={submit}>
+      <form
+        className="sheet"
+        onSubmit={submit}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="api-key-title"
+      >
         <button type="button" className="icon-button sheet-close" onClick={onClose} aria-label="閉じる">
           <IconX size={16} />
         </button>
-        <h2 id="api-key-title" className="sheet-title">
-          {mode === 'first' ? 'API キーを設定' : 'API キーを変更'}
-        </h2>
+
+        <div className="sheet-heading">
+          <span className="sheet-icon" aria-hidden="true">
+            <IconKey size={20} />
+          </span>
+          <h2 id="api-key-title" className="sheet-title">
+            {mode === 'first' ? 'API キーを設定' : 'API キーを変更'}
+          </h2>
+        </div>
+
         <p className="sheet-text">
-          数式の読み取りには Google Gemini API のキーが必要です。
+          読み取りには Google Gemini API のキーが必要です。
+          <br />
           <a href={API_KEY_STUDIO_URL} target="_blank" rel="noreferrer">
             Google AI Studio
           </a>
-          で無料で発行できます。キーはこの端末の中にのみ保存されます。
+          で無料で発行できます。
         </p>
+
         <div className="key-field">
+          <IconKey size={16} className="key-field-icon" />
           <input
             type="password"
             placeholder="API Key"
@@ -90,6 +117,17 @@ export function ApiKeySheet({ mode, initialKey = '', onSave, onClose }: Props) {
             <IconArrowRight size={18} />
           </button>
         </div>
+
+        <p className="sheet-note">
+          <IconLock size={13} />
+          キーは端末に保存され、Google 以外へ送信されません
+        </p>
+
+        {mode === 'first' && (
+          <button type="button" className="sheet-skip" onClick={onClose}>
+            あとで設定する
+          </button>
+        )}
       </form>
     </div>
   )

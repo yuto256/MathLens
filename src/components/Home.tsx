@@ -1,6 +1,5 @@
-import { forwardRef } from 'react'
 import { HistoryList } from './HistoryList'
-import { IconKey, IconShutter } from './Icons'
+import { IconCamera, IconKey } from './Icons'
 import { LatestResult } from './LatestResult'
 import type { HistoryEntry } from '../lib/history'
 
@@ -8,33 +7,42 @@ type Props = {
   latest: HistoryEntry | null
   history: HistoryEntry[]
   error: string | null
+  apiKeySet: boolean
   onDismissError: () => void
   onRemove: (id: string) => void
   onRead: () => void
   onOpenApiKey: () => void
 }
 
-/**
- * The main screen. `readButtonRef` anchors the distortion wave so it opens
- * up from the read button.
- */
-export const Home = forwardRef<HTMLButtonElement, Props>(function Home(
-  { latest, history, error, onDismissError, onRemove, onRead, onOpenApiKey },
-  readButtonRef
-) {
+/** The main screen: header, latest result, history and the read button. */
+export function Home({
+  latest,
+  history,
+  error,
+  apiKeySet,
+  onDismissError,
+  onRemove,
+  onRead,
+  onOpenApiKey
+}: Props) {
+  const keyLabel = apiKeySet ? 'API キーを変更' : 'API キーを設定'
+
   return (
     <div className="home">
       <header className="home-header">
-        <h1 className="wordmark">
-          Math<span className="wordmark-lens">Lens</span>
-        </h1>
+        <div className="brand">
+          <h1 className="wordmark">
+            Math<span className="wordmark-lens">Lens</span>
+          </h1>
+        </div>
         <button
           type="button"
-          className="icon-button"
+          className="settings-button"
           onClick={onOpenApiKey}
-          aria-label="API キーを設定"
+          aria-label={keyLabel}
         >
-          <IconKey size={18} />
+          <IconKey size={16} />
+          <span>API キー</span>
         </button>
       </header>
 
@@ -44,13 +52,13 @@ export const Home = forwardRef<HTMLButtonElement, Props>(function Home(
       </main>
 
       <footer className="home-footer">
-        <button ref={readButtonRef} type="button" className="read-button" onClick={onRead}>
+        <button type="button" className="read-button" onClick={onRead}>
           <span className="read-button-mark">
-            <IconShutter size={20} />
+            <IconCamera size={20} />
           </span>
-          数式を読み取る
+          <span>数式を読み取る</span>
         </button>
       </footer>
     </div>
   )
-})
+}

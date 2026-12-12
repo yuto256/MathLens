@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import katex from 'katex'
 import { IconCheck, IconCopy } from './Icons'
 
-const COPIED_FEEDBACK_MS = 1500
+const COPIED_FEEDBACK_MS = 1600
 
 function renderLatex(latex: string): string | null {
   try {
@@ -46,7 +46,8 @@ export function Formula({ latex, className }: { latex: string; className?: strin
         <code className="formula-source">{latex}</code>
       )}
       <span className="formula-action" aria-hidden="true">
-        {copied ? <IconCheck size={16} /> : <IconCopy size={16} />}
+        {copied ? <IconCheck size={14} /> : <IconCopy size={14} />}
+        <span>{copied ? 'コピー済み' : 'コピー'}</span>
       </span>
     </button>
   )

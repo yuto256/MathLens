@@ -1,4 +1,4 @@
-import { IconX } from './Icons'
+import { IconAlert, IconX } from './Icons'
 
 type Props = {
   message: string
@@ -9,9 +9,12 @@ type Props = {
 export function ErrorNotice({ message, onDismiss }: Props) {
   return (
     <div className="notice" role="alert">
+      <span className="notice-icon" aria-hidden="true">
+        <IconAlert size={16} />
+      </span>
       <p>{message}</p>
       <button type="button" className="icon-button" onClick={onDismiss} aria-label="閉じる">
-        <IconX size={16} />
+        <IconX size={15} />
       </button>
     </div>
   )

@@ -7,21 +7,53 @@
   gap: 6px;
   width: 100%;
   min-width: 0;
-  padding: 10px 44px 10px 12px;
-  border-radius: var(--radius-sm);
-  background: var(--surface-sunken);
+  padding: 13px 92px 13px 12px;
+  border-radius: 12px;
+  background: transparent;
   text-align: left;
   transition: background-color var(--duration-quick) ease;
 }
 
-.formula:hover {
+.formula + .formula::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 14px;
+  right: 14px;
+  border-top: 1px solid var(--line);
+  pointer-events: none;
+}
+
+@media (hover: hover) {
+  .formula:hover {
+    background: var(--accent-soft);
+  }
+}
+
+.formula:active {
+  background: var(--accent-soft);
+}
+
+.formula[data-copied='true'] {
   background: var(--accent-soft);
 }
 
 .latest .formula {
-  padding: 14px 46px 14px 16px;
-  background: var(--paper);
-  border: 1px solid var(--line);
+  padding: 16px 96px 16px 14px;
+}
+
+.latest .formula + .formula::before {
+  left: 16px;
+  right: 16px;
+}
+
+.history .formula {
+  padding: 11px 88px 11px 10px;
+}
+
+.history .formula + .formula::before {
+  left: 12px;
+  right: 12px;
 }
 
 .formula-math {
@@ -38,20 +70,24 @@
 }
 
 .formula-math .katex-display {
-  margin: 0;
-}
-
-.latest .formula-math {
-  font-size: clamp(1rem, 4.4vw, 1.6rem);
+  margin: 0.22em 0;
 }
 
 .formula-math .katex {
   white-space: nowrap;
 }
 
-/* Wide expressions stay on one line and pan inside their chip. */
+/* Wide expressions stay on one line and pan inside their row. */
 .formula-math .katex-display > .katex {
   text-align: left;
+}
+
+.latest .formula-math {
+  font-size: clamp(1.02rem, 4.6vw, 1.55rem);
+}
+
+.history .formula-math {
+  font-size: clamp(0.9rem, 3.7vw, 1.1rem);
 }
 
 .formula-source {
@@ -66,22 +102,54 @@
   position: absolute;
   top: 50%;
   right: 8px;
-  display: grid;
-  place-items: center;
-  width: 28px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   height: 28px;
-  border-radius: 50%;
-  color: var(--ink-faint);
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
   transform: translateY(-50%);
   pointer-events: none;
-  transition: color var(--duration-quick) ease, background-color var(--duration-quick) ease;
-}
-
-.formula:hover .formula-action {
-  color: var(--ink);
+  transition:
+    color var(--duration-quick) ease,
+    border-color var(--duration-quick) ease,
+    background-color var(--duration-quick) ease;
 }
 
 .formula[data-copied='true'] .formula-action {
   color: var(--accent);
-  background: var(--accent-soft);
+  border-color: var(--accent-line);
+  background: var(--surface);
+}
+
+@media (hover: hover) {
+  .formula:hover .formula-action {
+    color: var(--accent);
+    border-color: var(--accent-line);
+  }
+}
+
+@media (max-width: 380px) {
+  .formula-action {
+    padding: 0 8px;
+    font-size: 10.5px;
+  }
+
+  .formula {
+    padding-right: 82px;
+  }
+
+  .latest .formula {
+    padding-right: 86px;
+  }
+
+  .history .formula {
+    padding-right: 80px;
+  }
 }

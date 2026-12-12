@@ -3,9 +3,9 @@ import { ApiKeySheet } from './components/ApiKeySheet'
 import { CameraOverlay } from './components/CameraOverlay'
 import { Home } from './components/Home'
 import { InstallGate } from './components/InstallGate'
-import { Processing } from './components/Processing'
+import { ProcessingWave, type WaveSource } from './components/ProcessingWave'
+import { UndoToast } from './components/UndoToast'
 import { useInstallPrompt } from './hooks/useInstallPrompt'
-import { DistortionWave } from 'distortion-waves'
 import { clearApiKey, loadApiKey, saveApiKey } from './lib/apiKey'
 import {
   detectPlatform,
@@ -15,6 +15,7 @@ import {
 } from './lib/install'
 import { captureFrame } from './lib/photo'
 import { useCamera } from './lib/useCamera'
+import type { HistoryEntry } from './lib/history'
 import { useHistory } from './lib/useHistory'
 import { useMediaQuery } from './lib/useMediaQuery'
 import { useRecognition } from './lib/useRecognition'
@@ -54,9 +55,30 @@ export default function App() {
     }
   })
 
+  const [undoEntry, setUndoEntry] = useState<HistoryEntry | null>(null)
+
+  const removeEntry = useCallback(
+    (id: string) => {
+      const entry = history.entries.find((item) => item.id === id)
+      if (!entry) return
+      history.remove(id)
+      setUndoEntry(entry)
+    },
+    [history]
+  )
+
+  const dismissUndo = useCallback(() => setUndoEntry(null), [])
+
+  const undoRemove = useCallback(() => {
+    if (!undoEntry) return
+    history.restore(undoEntry)
+    setUndoEntry(null)
+  }, [history, undoEntry])
+
   const [cameraOpen, setCameraOpen] = useState(false)
   const camera = useCamera(cameraOpen)
-  const waveSourceRef = useRef<HTMLButtonElement>(null)
+  const shutterRef = useRef<HTMLButtonElement>(null)
+  const [waveSource, setWaveSource] = useState<WaveSource | null>(null)
   const isWide = useMediaQuery('(min-width: 768px)')
   const isDark = useMediaQuery('(prefers-color-scheme: dark)')
 
@@ -67,7 +89,12 @@ export default function App() {
     }
     const photo = captureFrame(camera.videoRef.current)
     if (!photo) return
-    // Show the loading screen first, then release the camera behind it.
+
+    const rect = shutterRef.current?.getBoundingClientRect()
+    setWaveSource(
+      rect ? { x: rect.left, y: rect.top, w: rect.width, h: rect.height } : null
+    )
+    // The captured frame becomes the first view of the shutter-to-processing wave.
     void recognition.start(photo, apiKey)
     setCameraOpen(false)
   }, [apiKey, camera.videoRef, recognition])
@@ -95,38 +122,53 @@ export default function App() {
 
   return (
     <div className="app">
-      <DistortionWave
-        className="app-wave"
-        revealed={cameraOpen}
-        source={waveSourceRef}
-        type={isWide ? 'center' : 'vertical'}
-        palette={isDark ? '#d8a35f' : '#8a5a22'}
-        revealedContent={
-          <CameraOverlay
-            videoRef={camera.videoRef}
-            state={camera.state}
-            error={camera.error}
-            onClose={() => setCameraOpen(false)}
-            onCapture={capture}
-          />
-        }
-        overlay={
-          recognition.photo ? (
-            <Processing photo={recognition.photo} onCancel={recognition.cancel} />
-          ) : null
-        }
-      >
-        <Home
-          ref={waveSourceRef}
-          latest={latest ?? null}
-          history={older}
-          error={recognition.error}
-          onDismissError={recognition.dismissError}
-          onRemove={history.remove}
-          onRead={() => setCameraOpen(true)}
-          onOpenApiKey={openApiKeySheet}
+      <Home
+        latest={latest ?? null}
+        history={older}
+        error={recognition.error}
+        apiKeySet={!!apiKey}
+        onDismissError={recognition.dismissError}
+        onRemove={removeEntry}
+        onRead={() => {
+          if (!apiKey) {
+            setApiKeySheet('first')
+            return
+          }
+          setCameraOpen(true)
+        }}
+        onOpenApiKey={openApiKeySheet}
+      />
+
+      {cameraOpen && (
+        <CameraOverlay
+          videoRef={camera.videoRef}
+          shutterRef={shutterRef}
+          state={camera.state}
+          error={camera.error}
+          onClose={() => setCameraOpen(false)}
+          onCapture={capture}
         />
-      </DistortionWave>
+      )}
+
+      {recognition.photo && (
+        <ProcessingWave
+          photo={recognition.photo}
+          source={waveSource}
+          type={isWide ? 'center' : 'vertical'}
+          palette={isDark ? '#e58a51' : '#b14a22'}
+          onCancel={recognition.cancel}
+        />
+      )}
+
+      {undoEntry && (
+        <UndoToast
+          key={undoEntry.id}
+          message="履歴を削除しました"
+          actionLabel="元に戻す"
+          onAction={undoRemove}
+          onDismiss={dismissUndo}
+        />
+      )}
 
       {apiKeySheet && (
         <ApiKeySheet

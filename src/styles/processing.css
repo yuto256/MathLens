@@ -1,15 +1,34 @@
 /*
- * Loading screen: the captured photo, dimmed, with one status line.
- * Each phase change slides the new line up from below (and the old one out
- * the top), driven by pending/in/finished state in Processing.tsx.
+ * Loading screen: the captured photo, dimmed, with one glass status card.
+ * Each phase change updates the active step and the segmented progress line.
  */
+
+.processing-wave {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  overflow: hidden;
+  background: var(--night);
+}
+
+.processing-still {
+  position: absolute;
+  inset: 0;
+  background: var(--night);
+}
+
+.processing-still img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
 
 .processing {
   position: absolute;
   inset: 0;
   overflow: hidden;
   background: var(--night);
-  animation: processing-in 260ms var(--ease-out);
+  animation: processing-in 300ms var(--ease-out);
 }
 
 @keyframes processing-in {
@@ -24,16 +43,17 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  opacity: 0.55;
-  filter: saturate(0.6) blur(1px);
+  opacity: 0.5;
+  filter: saturate(0.65) blur(12px);
+  transform: scale(1.05);
 }
 
 .processing-shade {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(120% 70% at 50% 100%, rgba(18, 16, 12, 0.92) 0%, rgba(18, 16, 12, 0.55) 55%, transparent 100%),
-    linear-gradient(to top, rgba(18, 16, 12, 0.75), rgba(18, 16, 12, 0.2) 60%);
+    radial-gradient(120% 80% at 50% 30%, transparent 0%, rgba(11, 9, 7, 0.55) 70%),
+    linear-gradient(to top, rgba(11, 9, 7, 0.94), rgba(11, 9, 7, 0.18) 68%);
 }
 
 .processing-cancel {
@@ -42,8 +62,11 @@
   right: calc(var(--safe-right) + 14px);
   width: 44px;
   height: 44px;
-  background: rgba(18, 16, 12, 0.4);
+  border: 1px solid rgba(244, 239, 229, 0.14);
+  background: rgba(12, 10, 7, 0.46);
   color: var(--on-night);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
 }
 
 .processing-cancel:hover {
@@ -54,90 +77,161 @@
 .processing-status {
   position: absolute;
   left: 50%;
-  bottom: calc(var(--safe-bottom) + 64px);
-  width: min(88%, 460px);
-  transform: translateX(-50%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 18px;
+  bottom: calc(var(--safe-bottom) + 40px);
+  width: min(88%, 420px);
+  padding: 21px 22px 20px;
+  border: 1px solid rgba(244, 239, 229, 0.14);
+  border-radius: 22px;
+  background: rgba(18, 15, 11, 0.72);
   color: var(--on-night);
-  text-align: center;
+  text-align: left;
+  transform: translateX(-50%);
+  box-shadow: 0 32px 64px -32px rgba(0, 0, 0, 0.8);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
 }
 
-/* The viewport the lines slide within. Height comes from the visible line
-   plus room below it for the incoming one. */
-.phase-viewport {
-  position: relative;
-  width: 100%;
-  height: 2.4em;
-  overflow: hidden;
-  font-size: 19px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  line-height: 1.4;
+.processing-kicker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--on-night-soft);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+}
+
+.processing-live {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px rgba(229, 138, 81, 0.18);
+  animation: live-pulse 1.6s var(--ease-in-out) infinite;
+}
+
+@keyframes live-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.phase-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 13px 0 17px;
+  padding: 0;
+  list-style: none;
 }
 
 .phase-line {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  will-change: transform, opacity;
-}
-
-.phase-line[data-state='pending'] {
-  transform: translateY(105%);
-  opacity: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 0;
+  color: rgba(244, 239, 229, 0.4);
+  font-size: 13px;
+  line-height: 1.55;
+  transition: color 220ms ease;
 }
 
 .phase-line[data-state='in'] {
-  transform: translateY(0);
-  opacity: 1;
-  transition:
-    transform var(--duration-swap) var(--ease-out),
-    opacity calc(var(--duration-swap) / 2) ease;
+  color: var(--on-night);
+  font-weight: 600;
 }
 
 .phase-line[data-state='finished'] {
-  transform: translateY(-105%);
-  opacity: 0;
-  transition:
-    transform var(--duration-swap) var(--ease-out),
-    opacity calc(var(--duration-swap) / 2) ease calc(var(--duration-swap) / 4);
+  color: rgba(244, 239, 229, 0.7);
 }
 
-/* Indeterminate progress: three dots that pulse in sequence. */
-.phase-dots {
-  display: inline-flex;
-  gap: 8px;
-}
-
-.phase-dots i {
-  width: 7px;
-  height: 7px;
+.phase-marker {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border: 1.5px solid rgba(244, 239, 229, 0.26);
   border-radius: 50%;
-  background: var(--on-night);
-  opacity: 0.25;
-  animation: phase-pulse 1.2s var(--ease-in-out) infinite;
+  transition:
+    border-color 220ms ease,
+    background-color 220ms ease;
 }
 
-.phase-dots i:nth-child(2) {
-  animation-delay: 0.15s;
+.phase-line[data-state='in'] .phase-marker {
+  border-color: var(--accent);
+  background: var(--accent);
 }
 
-.phase-dots i:nth-child(3) {
-  animation-delay: 0.3s;
+.phase-line[data-state='in'] .phase-marker::after {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--night);
 }
 
-@keyframes phase-pulse {
-  0%,
-  100% {
-    opacity: 0.25;
-    transform: scale(0.85);
+.phase-line[data-state='finished'] .phase-marker {
+  border-color: var(--accent);
+}
+
+.phase-line[data-state='finished'] .phase-marker::after {
+  content: '';
+  width: 8px;
+  height: 4px;
+  border-bottom: 1.5px solid var(--accent);
+  border-left: 1.5px solid var(--accent);
+  transform: rotate(-45deg) translate(0.5px, -1px);
+}
+
+.phase-progress {
+  display: flex;
+  gap: 5px;
+}
+
+.phase-progress i {
+  position: relative;
+  flex: 1;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(244, 239, 229, 0.16);
+}
+
+.phase-progress i[data-state='in'] {
+  background: rgba(244, 239, 229, 0.26);
+}
+
+.phase-progress i[data-state='in']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  animation: phase-sweep 1.7s var(--ease-in-out) infinite;
+}
+
+.phase-progress i[data-state='finished'] {
+  background: var(--accent);
+}
+
+@keyframes phase-sweep {
+  from {
+    transform: translateX(-100%);
   }
-  40% {
-    opacity: 1;
-    transform: scale(1);
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@media (min-width: 768px) {
+  .processing-status {
+    bottom: calc(var(--safe-bottom) + 52px);
+    width: min(60%, 440px);
+    padding: 23px 24px 22px;
   }
 }

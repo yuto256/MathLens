@@ -28,26 +28,34 @@ export function Processing({ photo, onCancel }: Props) {
         onClick={onCancel}
         aria-label="キャンセル"
       >
-        <IconX size={20} />
+        <IconX size={19} />
       </button>
 
       <div className="processing-status">
-        <div className="phase-viewport">
+        <p className="processing-kicker">
+          <span className="processing-live" aria-hidden="true" />
+          数式を読み取り中
+        </p>
+        <ol className="phase-list">
           {PHASES.map((label, index) => (
-            <div
+            <li
               key={label}
               className="phase-line"
               data-state={index < phaseIndex ? 'finished' : index === phaseIndex ? 'in' : 'pending'}
               aria-hidden={index !== phaseIndex}
             >
-              {label}
-            </div>
+              <span className="phase-marker" aria-hidden="true" />
+              <span className="phase-label">{label}</span>
+            </li>
           ))}
-        </div>
-        <div className="phase-dots" aria-hidden="true">
-          <i />
-          <i />
-          <i />
+        </ol>
+        <div className="phase-progress" aria-hidden="true">
+          {PHASES.map((label, index) => (
+            <i
+              key={label}
+              data-state={index < phaseIndex ? 'finished' : index === phaseIndex ? 'in' : 'pending'}
+            />
+          ))}
         </div>
       </div>
     </div>
