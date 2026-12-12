@@ -34,6 +34,7 @@ describe('recognize', () => {
     expect(body.contents[0].parts[0].inlineData).toEqual({ mimeType: 'image/jpeg', data: 'abc' })
     expect(body.systemInstruction.parts[0].text.length).toBeGreaterThan(0)
     expect(body.generationConfig.responseMimeType).toBe('application/json')
+    expect(body.generationConfig.thinkingConfig).toEqual({ thinkingLevel: 'MINIMAL' })
   })
 
   it('strips code fences the model may add', async () => {

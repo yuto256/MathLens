@@ -50,6 +50,16 @@
   font-style: italic;
 }
 
+.wordmark-version {
+  margin-left: 7px;
+  color: var(--ink-faint);
+  font-family: var(--font-ui);
+  font-size: 0.38em;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
 .settings-button {
   flex: none;
   display: inline-flex;
@@ -450,6 +460,14 @@
   border-radius: 50%;
   background: var(--accent);
   color: var(--paper);
+}
+
+/* In dark theme the button itself stays black (light text keeps it readable). */
+@media (prefers-color-scheme: dark) {
+  .read-button {
+    background: #000;
+    color: var(--on-night);
+  }
 }
 
 /* --- copied-row entrance --- */

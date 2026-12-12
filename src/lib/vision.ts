@@ -64,6 +64,7 @@ function postGenerateContent({
     ],
     generationConfig: {
       temperature: 0,
+      thinkingConfig: { thinkingLevel: 'MINIMAL' },
       responseMimeType: 'application/json',
       responseSchema: {
         type: 'OBJECT',
