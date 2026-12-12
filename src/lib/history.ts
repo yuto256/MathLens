@@ -7,7 +7,10 @@ export type HistoryEntry = {
   expressions: string[]
 }
 
-/** How many results are kept (newest first). */
+/**
+ * How many results are kept (newest first): the newest is shown on its own,
+ * so the history panel below it lists at most HISTORY_LIMIT - 1 = 5 entries.
+ */
 export const HISTORY_LIMIT = 6
 
 let idCounter = 0

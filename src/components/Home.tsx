@@ -31,10 +31,10 @@ export function Home({
     <div className="home">
       <header className="home-header">
         <div className="brand">
-          <h1 className="wordmark" aria-label="MathLens v1.3">
+          <h1 className="wordmark" aria-label="MathLens v1.4">
             Math<span className="wordmark-lens">Lens</span>
             <span className="wordmark-version" aria-hidden="true">
-              v1.3
+              v1.4
             </span>
           </h1>
         </div>

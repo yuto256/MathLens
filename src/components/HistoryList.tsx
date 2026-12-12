@@ -29,7 +29,7 @@ export function HistoryList({ entries, onRemove }: Props) {
             </span>
             <div>
               <p className="empty-title">まだ履歴はありません</p>
-              <p className="empty-text">この端末に最新 6 件まで残ります</p>
+              <p className="empty-text">この端末に最新 5 件まで残ります</p>
             </div>
           </div>
         ) : (

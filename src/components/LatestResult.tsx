@@ -50,7 +50,7 @@ export function LatestResult({ entry, error, onDismissError }: Props) {
             </div>
             <div>
               <p className="empty-title">ここに数式が組版されます</p>
-              <p className="empty-text">カメラで写した式を、式ごとにコピーできます</p>
+              <p className="empty-text">カメラで読み取った式を、式ごとにコピーできます</p>
             </div>
           </div>
         )}

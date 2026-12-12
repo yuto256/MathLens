@@ -15,7 +15,8 @@ describe('history storage', () => {
     expect(loadHistory().map((entry) => entry.id)).toEqual([second.id, first.id])
   })
 
-  it('caps what is written to HISTORY_LIMIT', () => {
+  it('caps what is written to HISTORY_LIMIT (latest + 5 shown in history)', () => {
+    expect(HISTORY_LIMIT).toBe(6)
     saveHistory(Array.from({ length: HISTORY_LIMIT + 3 }, (_, index) => ({ ...valid, id: String(index) })))
     expect(loadHistory()).toHaveLength(HISTORY_LIMIT)
   })

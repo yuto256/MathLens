@@ -335,16 +335,19 @@
 }
 
 @media (max-width: 480px) {
+  /* The sheet floats above the bottom edge instead of sitting flush with
+     it, so its bottom corners are rounded like the top ones. The safe-area
+     inset is carried by the backdrop padding, not the sheet itself. */
   .modal-backdrop {
     align-items: flex-end;
-    padding: 0;
+    padding: 12px 12px calc(var(--safe-bottom) + 12px);
   }
 
   .sheet {
     width: 100%;
     max-height: calc(100% - 24px);
-    padding-bottom: calc(var(--safe-bottom) + 22px);
-    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+    padding-bottom: 22px;
+    border-radius: var(--radius-xl);
     animation-name: sheet-up;
   }
 
