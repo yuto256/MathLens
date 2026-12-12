@@ -11,7 +11,7 @@ type Props = {
 function manualSteps(platform: Platform): string[] {
   switch (platform) {
     case 'ios':
-      return ['Safari の共有ボタンをタップ', '「ホーム画面に追加」を選択']
+      return ['ブラウザの共有ボタンをタップ', '「ホーム画面に追加」を選択']
     case 'android':
       return ['ブラウザのメニューを開く', '「アプリをインストール」を選択']
     case 'desktop':
@@ -36,9 +36,9 @@ export function InstallGate({ platform, canPromptInstall, onInstall, onSkip }: P
             Math<span className="wordmark-lens">Lens</span>
           </h1>
           <p className="gate-lead">
-            カメラで数式を写すと、
+            カメラで数式を読み取ると、
             <br />
-            コピーできる LaTeX に変換します。
+            コピーできるLaTeXコードに変換します。
           </p>
         </div>
       </div>

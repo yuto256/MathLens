@@ -33,7 +33,16 @@ export function CameraOverlay({
 
   return (
     <div className="camera" data-leaving={leaving || undefined}>
-      <video ref={videoRef} className="camera-video" playsInline muted autoPlay />
+      {/* Hidden until the stream is actually playing (data-ready): before
+          that, Safari paints the first frames small in the centre. */}
+      <video
+        ref={videoRef}
+        className="camera-video"
+        data-ready={state === 'ready' || undefined}
+        playsInline
+        muted
+        autoPlay
+      />
 
       <div className="camera-top">
         <button type="button" className="icon-button camera-close" onClick={onClose} aria-label="閉じる">

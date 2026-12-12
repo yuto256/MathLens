@@ -13,6 +13,12 @@ export type Camera = {
   error: string | null
 }
 
+/**
+ * How long to wait for the `playing` event before treating the camera as
+ * ready anyway (e.g. a paused first frame after a refused play()).
+ */
+const READY_FALLBACK_MS = 3000
+
 function describeCameraError(reason: unknown): string {
   const name = reason instanceof DOMException ? reason.name : ''
   switch (name) {
@@ -51,6 +57,7 @@ export function useCamera(active: boolean): Camera {
 
     let cancelled = false
     let stream: MediaStream | null = null
+    let teardown: (() => void) | null = null
     setState('starting')
     setError(null)
 
@@ -63,13 +70,41 @@ export function useCamera(active: boolean): Camera {
         }
         stream = media
         const video = videoRef.current
-        if (video) {
-          video.srcObject = media
-          video.play().catch(() => {
-            /* autoplay may be refused; the stream still renders */
-          })
+        if (!video) {
+          setState('ready')
+          return
         }
-        setState('ready')
+
+        // Not ready yet: assigning srcObject is not a picture. Safari in
+        // particular paints the first frames at the video's natural size
+        // in the middle of the screen until playback actually starts, so
+        // 'ready' (which drops the starting overlay and shows the video)
+        // waits for the `playing` event, with a timed fallback.
+        let settled = false
+        let fallback: number | null = null
+        const markReady = () => {
+          if (settled || cancelled) return
+          settled = true
+          if (fallback !== null) window.clearTimeout(fallback)
+          video.removeEventListener('playing', markReady)
+          setState('ready')
+        }
+        fallback = window.setTimeout(markReady, READY_FALLBACK_MS)
+        teardown = () => {
+          if (fallback !== null) window.clearTimeout(fallback)
+          video.removeEventListener('playing', markReady)
+        }
+        video.addEventListener('playing', markReady)
+        video.srcObject = media
+        video
+          .play()
+          .then(() => {
+            // readyState >= HAVE_FUTURE_DATA: frames are flowing.
+            if (video.readyState >= 3) markReady()
+          })
+          .catch(() => {
+            /* autoplay may be refused; the fallback still marks ready */
+          })
       })
       .catch((reason: unknown) => {
         if (cancelled) return
@@ -79,6 +114,7 @@ export function useCamera(active: boolean): Camera {
 
     return () => {
       cancelled = true
+      teardown?.()
       stop(stream)
     }
   }, [active, stop])
